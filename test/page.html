@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8">
+<style>
+:root{--primary-text-color:#e1e1e1;--secondary-text-color:#9b9b9b;--primary-color:#03a9f4;--card-background-color:#1c1c1c;--divider-color:#ffffff22}
+body{margin:0;padding:20px;background:#111;font-family:Roboto,-apple-system,Helvetica,Arial,sans-serif;width:880px}
+</style>
+<body></body>
+<script>
+// Test harness only: stand-in for ha-card, which Home Assistant provides.
+customElements.define("ha-card",class extends HTMLElement{constructor(){super();this.style.cssText="display:block;background:#1c1c1c;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,.5);color:#e1e1e1"}});
+</script>
+<script type="module">
+import "../zha-device-table-card.js";
+const now=Date.now(),ago=m=>new Date(now-m*60000).toISOString();
+const list=[
+ {name:"TRADFRI bulb",user_given_name:"Kitchen light",manufacturer:"IKEA of Sweden",model:"TRADFRI bulb E27",lqi:212,rssi:-48,available:true,last_seen:ago(0.4),power_source:"Mains",device_reg_id:"a"},
+ {name:"lumi.weather",user_given_name:"Garage climate",manufacturer:"LUMI",model:"lumi.weather",lqi:74,rssi:-81,available:true,last_seen:ago(310),power_source:"Battery",device_reg_id:"b"},
+ {name:"door sensor",user_given_name:"Back door",manufacturer:"Aqara",model:"lumi.sensor_magnet.aq2",lqi:20,rssi:-92,available:false,last_seen:ago(4200),power_source:"Battery",device_reg_id:"c"},
+ {name:"SkyConnect",user_given_name:"Coordinator",manufacturer:"Nabu Casa",model:"ZBT-1",lqi:null,rssi:null,available:true,last_seen:ago(0.1),power_source:"Mains"},
+ {name:"Hue plug",user_given_name:"Office lamp plug",manufacturer:"Philips",model:"LOM007",lqi:158,rssi:-60,available:true,last_seen:ago(2),power_source:"Mains",device_reg_id:"e"},
+];
+const e=document.createElement("zha-device-table-card");document.body.appendChild(e);
+e.setConfig({title:"Zigbee devices",show_search:true,sort_by:"lqi"});
+e.hass={callWS:async()=>list};
+setTimeout(()=>document.title="ready",400);
+</script>
