@@ -1,63 +1,93 @@
-# HA Card Template
+# ZHA Device Table Card
 
-![Illustrative preview of the example card](docs/preview.svg)
+A sortable table of your ZHA (Zigbee) devices on a dashboard: name, online or offline, manufacturer, model, link quality (LQI), signal strength (RSSI), last seen and power source. Click a column header to sort, optionally filter by text, click a row to open that device's page. One JavaScript file, no dependencies, a visual editor included.
 
-Reusable starter for Home Assistant Lovelace custom cards. **This repository is a development template, not a finished card for the HACS catalog.**
+It is written as a maintained replacement for `dmulcahey/zha-network-card`, whose last commit was in November 2023 and which has no release, so HACS cannot install it ([issue #35 "ZHA Network Card download issue"](https://github.com/dmulcahey/zha-network-card/issues/35), open since 2024 with reports through 2026). This card is a separate, independent implementation with its own configuration; it does not use that card's code.
 
-## Features
-- Minimal working custom card and visual editor with entity selection, accent color and name visibility.
-- Seven languages: English, Spanish, Portuguese, French, German, Italian and Dutch.
-- Responsive styling using Home Assistant theme variables, HTML escaping and safe unavailable states.
-- `hacs.json`, HACS validation workflow, Node.js syntax and smoke tests.
-- `main` for reviewed code; `develop` for changes.
+![ZHA Device Table Card](https://raw.githubusercontent.com/JUDESTRAHM/lovelace-zha-device-table-card/main/screenshot.png)
 
-## Create a new card
-1. Click **Use this template** (repository owner must enable **Template repository** in Settings).
-2. Follow [New project checklist](docs/NEW_PROJECT.md) to rename the card, editor, resource and tests.
-3. Replace sample functionality, customize the editor, document the configuration and test on Home Assistant.
-4. Validate using `node --check ha-card-template.js` and `node --test tests/card.test.cjs`.
-5. Publish a release and request inclusion in HACS **only for the finished, validated project**.
+_The screenshot is rendered from a mocked `hass` object in a test page (see `test/`). This card has not been tested in a real Home Assistant install yet, and not against a real ZHA network; please report anything that differs._
 
-### Example configuration
+## How it works
+
+The card sends the ZHA websocket command `zha/devices` through Home Assistant's `hass.callWS` and shows what comes back. It asks once when the card loads and then every `refresh_seconds` (default 60, minimum 10); only one request is in flight at a time, and if an update fails the last good table stays visible with a short notice. This is an internal Home Assistant command, so it could change between releases. You need the ZHA integration set up (Zigbee2MQTT and other integrations are not supported).
+
+## Install
+
+HACS: open HACS, search for "ZHA Device Table Card" under Frontend, download, reload the browser.
+
+Manual: copy `zha-device-table-card.js` to `config/www/`, then add a dashboard resource `/local/zha-device-table-card.js` of type `JavaScript module`.
+
+## Use
+
+Add the card from the card picker ("ZHA Device Table Card") or in YAML:
+
 ```yaml
-type: custom:ha-card-template
-entity: sensor.example
-accent: "#00a6d6"
-show_name: true
+type: custom:zha-device-table-card
+title: Zigbee devices
+sort_by: lqi
+show_search: true
 ```
-Load `ha-card-template.js` as a Lovelace JavaScript module before using the example card. No user-specific entities or credentials are included.
 
-## Scope
-The editor and sample entity card are functional starting points, **not** a complete block-based card builder. Reuse architectural patterns rather than copying XPeng/Snapmaker hardware-specific behavior. A future universal card is a separate project.
+| Option | Default | Description |
+| --- | --- | --- |
+| `title` | `ZHA devices` | Card heading. |
+| `columns` | name, available, manufacturer, model, lqi, rssi, last_seen, power_source | List of column keys, or `{key: ieee, name: Address}` to rename one. |
+| `sort_by` | `name` | Column key to sort by at start. Empty values sort last. |
+| `sort_dir` | `asc` | `asc` or `desc`. |
+| `show_search` | `false` | Show a filter box (matches name, manufacturer, model, IEEE, quirk). |
+| `clickable` | `true` | Clicking a row opens the device page. Devices without a registry id are not clickable. |
+| `refresh_seconds` | `60` | How often to ask ZHA again. |
+| `max_height` | none | Maximum table height in pixels; scrolls beyond that. |
+| `lqi_warn` / `lqi_bad` | `100` / `50` | LQI below these is shown orange / red. |
 
----
+Column keys: `name`, `available`, `manufacturer`, `model`, `ieee`, `nwk`, `lqi`, `rssi`, `last_seen`, `power_source`, `quirk_class`, `area_id`.
 
-# Plantilla de tarjetas Home Assistant
+## Example dashboard
 
-Base reutilizable para desarrollar tarjetas personalizadas de Lovelace. **Este repositorio es una plantilla de desarrollo, no una tarjeta terminada para el catálogo de HACS.**
+A free sample view: a Zigbee health page with the table sorted worst signal first.
 
-## Funciones
-- Tarjeta mínima y editor visual con selección de entidad, color de acento y visibilidad del nombre.
-- Siete idiomas: inglés, español, portugués, francés, alemán, italiano y neerlandés.
-- Diseño adaptable mediante variables de tema de Home Assistant, escape de HTML y gestión de estados no disponibles.
-- Configuración `hacs.json`, validación HACS, pruebas sintácticas y pruebas básicas Node.js.
-- Rama `main` para código revisado y `develop` para desarrollo.
-
-## Crear una tarjeta nueva
-1. Pulsa **Use this template** (el propietario debe activar **Template repository** en Settings).
-2. Sigue la [lista de nuevo proyecto](docs/NEW_PROJECT.md) para renombrar tarjeta, editor, recurso y pruebas.
-3. Sustituye la lógica de ejemplo, personaliza el editor, documenta las opciones y prueba en Home Assistant.
-4. Ejecuta `node --check ha-card-template.js` y `node --test tests/card.test.cjs`.
-5. Publica una Release y solicita la inclusión en HACS **solo cuando el proyecto nuevo esté terminado y validado**.
-
-### Configuración de ejemplo
 ```yaml
-type: custom:ha-card-template
-entity: sensor.example
-accent: "#00a6d6"
-show_name: true
+title: Zigbee
+path: zigbee
+cards:
+  - type: vertical-stack
+    cards:
+      - type: markdown
+        content: >
+          Devices with an LQI under 50 or marked Offline are the ones to check:
+          move a router closer, or re-pair the device.
+      - type: custom:zha-device-table-card
+        title: Zigbee health
+        sort_by: lqi
+        sort_dir: asc
+        show_search: true
+        max_height: 480
+        columns:
+          - name
+          - available
+          - lqi
+          - rssi
+          - last_seen
+          - power_source
+          - model
 ```
-Antes de usarla, añade `ha-card-template.js` como recurso JavaScript de Lovelace. No se incluyen entidades ni credenciales personales.
 
-## Alcance
-El editor y la tarjeta de ejemplo son puntos de partida funcionales, **no** un constructor completo de bloques. La futura tarjeta universal será un proyecto independiente.
+8 more ready-made views (living room, bedroom, kitchen, cameras, security, energy, mobile) are in the Home Dashboard Layout Pack ($9): https://dashpack.judestrahm.workers.dev/
+
+## Migrating from `custom:zha-network-card`
+
+Change the type to `custom:zha-device-table-card` and the resource URL to this card's file. The old card's `columns` used `attr`/`prop`/`modify` and templated cell contents; this card uses fixed column keys (listed above) instead, so rewrite `columns` as a list of keys. `clickable` carries over. `sort_by` takes a column key.
+
+## Development
+
+```
+npm install
+npm test
+```
+
+Tests run in jsdom against a mocked `hass`. `npm run screenshot` renders `test/page.html` with Playwright.
+
+## License
+
+MIT
