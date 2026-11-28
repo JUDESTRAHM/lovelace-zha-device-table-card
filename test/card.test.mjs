@@ -95,7 +95,7 @@ test("clicking a row navigates to the device page; clickable false disables", as
 });
 test("failed first request shows an error; later failure keeps the table", async () => {
   const el = await make({}, mockHass([], { fail: "Unknown command." }));
-  assert.match(q(el, ".msg").textContent, /Unknown command/);
+  assert.match(q(el, ".msg").textContent, /ZHA is not available.*Unknown command/);
   const el2 = await make({});
   el2._hass = mockHass([], { fail: "boom" });
   await el2._fetch(true);
