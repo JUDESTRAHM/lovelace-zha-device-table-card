@@ -4,7 +4,7 @@
  * A sortable table of your ZHA (Zigbee) devices with signal quality, availability and last seen,
  * read from Home Assistant's ZHA websocket command "zha/devices".
  */
-const CARD_VERSION = "1.0.0";
+const CARD_VERSION = "1.0.1";
 // Reserved for a future optional supporter tier. Nothing is gated today.
 const PRO_ENABLED = false;
 
@@ -135,7 +135,11 @@ export class ZhaDeviceTableCard extends HTMLElement {
       this._devices = Array.isArray(res) ? res : [];
       this._error = null;
     } catch (e) {
-      this._error = (e && e.message) || "Could not read ZHA devices. Is the ZHA integration set up?";
+      const msg = (e && e.message) || "";
+      // Without the ZHA integration Home Assistant answers "unknown_command" ("Unknown command."), which says nothing useful.
+      this._error = (e && e.code === "unknown_command") || /^unknown command\.?$/i.test(msg)
+        ? `ZHA is not available. Is the ZHA integration set up? (Home Assistant answered: ${msg || "unknown command"})`
+        : msg || "Could not read ZHA devices. Is the ZHA integration set up?";
     } finally {
       this._inflight = false;
       this._render();
