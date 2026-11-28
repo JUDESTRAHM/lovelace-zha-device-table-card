@@ -1,6 +1,6 @@
 {
   "name": "lovelace-zha-device-table-card",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "scripts": { "test": "node --test --test-force-exit test/card.test.mjs", "screenshot": "node test/screenshot.mjs" },
